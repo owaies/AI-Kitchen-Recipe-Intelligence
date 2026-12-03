@@ -157,6 +157,11 @@ async def generate_recipe_with_model(prompt: str) -> tuple[dict, str]:
                         except (KeyError, IndexError, TypeError) as exc:
                             last_detail = f"OpenRouter returned an invalid response: {exc}"
                             break
+                        except ValueError:
+                            # A successful HTTP response can still contain malformed JSON.
+                            # Keep provider response bodies out of client-facing diagnostics.
+                            last_detail = "OpenRouter returned an invalid JSON response."
+                            break
 
                     last_detail = response.text[:500]
                     if response.status_code in {401, 403}:
