@@ -15,3 +15,17 @@ OpenRouter retry configuration is bounded to 0–3 retries per model. The defaul
 Sign in, add pantry ingredients, review expiry information, generate a recipe, inspect missing ingredients, and verify the meal-planning and shopping-list flows still render after a failed AI request.
 
 Record verified behavior in tests or documentation rather than assuming that a model response implies the workflow succeeded.
+
+
+## OpenRouter response parsing regression
+
+The recipe-generation service must handle successful HTTP responses whose bodies are not valid JSON. The non-streaming path should raise the controlled `OpenRouterError` rather than leaking a JSON decoder exception from the API route.
+
+Run the focused backend tests with:
+
+```bash
+cd backend
+pytest tests/test_recipes.py -q
+```
+
+The malformed-response test uses a mocked provider response and does not require an OpenRouter API key.
