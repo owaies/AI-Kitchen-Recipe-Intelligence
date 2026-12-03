@@ -176,3 +176,42 @@ def test_openrouter_retries_transient_compatibility_response(monkeypatch):
     assert request_formats == [True, False, True]
     assert responses == []
 
+
+
+def test_openrouter_rejects_malformed_success_response_json(monkeypatch):
+    import asyncio
+    import json
+    import pytest
+
+    from backend.app.core.config import settings
+    from backend.app.services import openrouter
+
+    monkeypatch.setattr(settings, "openrouter_api_key", "test-key")
+    monkeypatch.setattr(settings, "openrouter_model", "test/primary")
+    monkeypatch.setattr(settings, "openrouter_fallback_models", "")
+    monkeypatch.setattr(settings, "openrouter_retries_per_model", 0)
+
+    class FakeResponse:
+        status_code = 200
+        is_success = True
+
+        def json(self):
+            raise json.JSONDecodeError("invalid", "{", 1)
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def post(self, *_args, **_kwargs):
+            return FakeResponse()
+
+    monkeypatch.setattr(openrouter.httpx, "AsyncClient", FakeAsyncClient)
+
+    with pytest.raises(openrouter.OpenRouterError, match="invalid JSON response"):
+        asyncio.run(openrouter.generate_recipe_with_model("Make tomato soup"))
