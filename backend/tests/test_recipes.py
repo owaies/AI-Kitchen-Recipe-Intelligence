@@ -215,3 +215,53 @@ def test_openrouter_rejects_malformed_success_response_json(monkeypatch):
 
     with pytest.raises(openrouter.OpenRouterError, match="invalid JSON response"):
         asyncio.run(openrouter.generate_recipe_with_model("Make tomato soup"))
+
+
+
+def test_recipe_endpoint_hides_provider_diagnostics(monkeypatch):
+    import asyncio
+
+    from backend.app.api import recipes as recipe_api
+    from backend.app.services.openrouter import OpenRouterError
+
+    async def fail(_prompt):
+        raise OpenRouterError("provider response leaked-secret-token")
+
+    monkeypatch.setattr(recipe_api, "generate_recipe_with_model", fail)
+    request = recipe_api.RecipeRequest(pantry=[{"name": "tomato"}])
+
+    import pytest
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(recipe_api.generate_recipe_endpoint(request))
+
+    assert error.value.status_code == 502
+    assert error.value.detail == "Recipe generation is temporarily unavailable."
+    assert "leaked-secret-token" not in error.value.detail
+
+
+def test_recipe_stream_hides_provider_diagnostics(monkeypatch):
+    import asyncio
+    import json
+
+    from backend.app.api import recipes as recipe_api
+    from backend.app.services.openrouter import OpenRouterError
+
+    async def fail(_prompt):
+        raise OpenRouterError("provider response leaked-secret-token")
+        yield
+
+    monkeypatch.setattr(recipe_api, "stream_recipe", fail)
+    request = recipe_api.RecipeRequest(pantry=[{"name": "tomato"}])
+
+    async def read_events():
+        response = await recipe_api.stream_recipe_endpoint(request)
+        return [event async for event in response.body_iterator]
+
+    events = asyncio.run(read_events())
+    payload = json.loads(events[0].removeprefix("data: ").strip())
+
+    assert payload["type"] == "error"
+    assert payload["message"] == "Recipe generation is temporarily unavailable."
+    assert "leaked-secret-token" not in events[0]
