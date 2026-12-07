@@ -89,7 +89,7 @@ async def detect_ingredient_endpoint(request: VisionRequest) -> dict:
         ingredients = await detect_ingredients(request.image_data_url)
         return {"provider": "Hugging Face BLIP", "ingredients": ingredients}
     except VisionError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise HTTPException(status_code=502, detail="Recipe generation is temporarily unavailable.") from exc
 
 
 def _pantry_label(item: PantryIngredient) -> str:
