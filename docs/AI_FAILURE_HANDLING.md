@@ -21,3 +21,10 @@ Test primary-model failure, fallback success, all-model failure, malformed model
 Ingredient-image requests decode supported data URLs into a temporary JPEG before calling the vision provider. The temporary file must be removed on both success and provider failure, including exceptions raised by the background worker.
 
 Regression coverage: run `pytest backend/tests/test_vision_cleanup.py` from the repository root. The test replaces the remote provider call with a controlled failure and verifies that the temporary image no longer exists afterward.
+
+
+## Public API error boundary
+
+Provider diagnostics are retained for server-side troubleshooting but must not be returned to recipe-generation clients. Both the standard JSON endpoint and the streaming endpoint return the same generic availability message when all OpenRouter models fail. Keep provider response bodies, model diagnostics, and internal exception details out of HTTP and server-sent event payloads.
+
+Regression coverage: run `pytest backend/tests/test_recipes.py` from the repository root. The endpoint tests inject provider errors containing a sentinel secret and verify that it is absent from both response formats.
