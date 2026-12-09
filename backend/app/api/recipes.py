@@ -145,7 +145,9 @@ async def stream_recipe_endpoint(request: RecipeRequest) -> StreamingResponse:
             async for event in stream_recipe(prompt):
                 yield f"data: {event}\n\n"
         except OpenRouterError as exc:
-            yield f'data: {{"type":"error","message":{json.dumps(str(exc))}}}\n\n'
+            # Keep provider diagnostics in the server-side exception chain only.
+            message = "Recipe generation is temporarily unavailable."
+            yield f'data: {{"type":"error","message":{json.dumps(message)}}}\n\n'
 
     return StreamingResponse(
         events(),
@@ -162,4 +164,7 @@ async def generate_recipe_endpoint(request: RecipeRequest) -> dict:
         recipe, model = await generate_recipe_with_model(prompt)
         return {"provider": "OpenRouter", "model": model, "recipe": recipe}
     except OpenRouterError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=502,
+            detail="Recipe generation is temporarily unavailable.",
+        ) from exc
