@@ -70,7 +70,7 @@ def get_openrouter_models() -> list[str]:
         for model in settings.openrouter_fallback_models.split(",")
         if model.strip()
     ]
-    return list(dict.fromkeys([primary, *fallbacks]))[:11]
+    return list(dict.fromkeys(model for model in [primary, *fallbacks] if model))[:11]
 
 
 def _payload(prompt: str, model: str, stream: bool = False, structured: bool = True) -> dict:
@@ -114,6 +114,8 @@ async def generate_recipe_with_model(prompt: str) -> tuple[dict, str]:
         raise OpenRouterError("OpenRouter API key is not configured.")
 
     models = get_openrouter_models()
+    if not models:
+        raise OpenRouterError("No OpenRouter models are configured.")
     last_detail = "OpenRouter is temporarily unavailable."
 
     async with httpx.AsyncClient(timeout=RECIPE_TIMEOUT) as client:
@@ -193,6 +195,8 @@ async def stream_recipe(prompt: str):
         raise OpenRouterError("OpenRouter API key is not configured.")
 
     models = get_openrouter_models()
+    if not models:
+        raise OpenRouterError("No OpenRouter models are configured.")
     last_detail = "OpenRouter is temporarily unavailable."
 
     async with httpx.AsyncClient(timeout=60) as client:
