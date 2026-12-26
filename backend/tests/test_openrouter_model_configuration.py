@@ -20,3 +20,15 @@ def test_recipe_generation_fails_clearly_when_no_models_are_configured(monkeypat
 
     with pytest.raises(openrouter.OpenRouterError, match="No OpenRouter models are configured"):
         asyncio.run(openrouter.generate_recipe_with_model("Make tomato soup"))
+
+
+def test_recipe_stream_fails_clearly_when_no_models_are_configured(monkeypatch):
+    monkeypatch.setattr(settings, "openrouter_api_key", "test-key")
+    monkeypatch.setattr(settings, "openrouter_model", "")
+    monkeypatch.setattr(settings, "openrouter_fallback_models", "")
+
+    async def consume_stream():
+        return [event async for event in openrouter.stream_recipe("Make tomato soup")]
+
+    with pytest.raises(openrouter.OpenRouterError, match="No OpenRouter models are configured"):
+        asyncio.run(consume_stream())
