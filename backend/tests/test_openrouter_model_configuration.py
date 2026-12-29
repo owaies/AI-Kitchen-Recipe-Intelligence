@@ -13,6 +13,17 @@ def test_openrouter_model_list_omits_blank_entries(monkeypatch):
     assert openrouter.get_openrouter_models() == ["test/fallback", "test/second"]
 
 
+def test_openrouter_model_list_deduplicates_and_caps_fallbacks(monkeypatch):
+    fallbacks = ["test/primary", *(f"test/fallback-{index}" for index in range(12))]
+    monkeypatch.setattr(settings, "openrouter_model", " test/primary ")
+    monkeypatch.setattr(settings, "openrouter_fallback_models", ", ".join(fallbacks))
+
+    assert openrouter.get_openrouter_models() == [
+        "test/primary",
+        *(f"test/fallback-{index}" for index in range(10)),
+    ]
+
+
 def test_recipe_generation_fails_clearly_when_no_models_are_configured(monkeypatch):
     monkeypatch.setattr(settings, "openrouter_api_key", "test-key")
     monkeypatch.setattr(settings, "openrouter_model", "")
